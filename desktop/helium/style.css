@@ -1,0 +1,63 @@
+:root {
+@palette@
+  font: 14px -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text);
+  background: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: inherit; }
+.sky, .sky::before, .sky::after { position: fixed; inset: 0; pointer-events: none; }
+.sky {
+  background: radial-gradient(ellipse 52% 38% at 50% 49%, #f5bb93 0%, #edb3a045 40%, transparent 92%),
+    linear-gradient(#12131e, #34344e 19%, #796781 34%, #d99a91 48%, var(--ink) 80%);
+}
+.moon {
+  position: absolute;
+  top: 34%; left: 50%; translate: -50% -50%;
+  width: 10vmin; aspect-ratio: 1; border-radius: 50%;
+  background: linear-gradient(160deg, #fffbe6, #ffdbbd);
+  box-shadow: 0 0 5vmin #ffbc8f55, 0 0 16vmin #ffcca34d;
+}
+.sky::before {
+  content: ''; z-index: 1;
+  background: linear-gradient(transparent 46%, #13131647 62%, var(--ink) 88%), url(landscape.svg) center/100% 100% no-repeat;
+}
+.sky::after {
+  content: ''; z-index: 2; opacity: .14; mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 156 156' width='156' height='156' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence baseFrequency='.79' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h156v156H0z' filter='url(%23grain)' opacity='.95'/%3E%3C/svg%3E");
+}
+nav, a, button, label { display: flex; align-items: center; }
+nav {
+  position: fixed; left: 0; right: 0; bottom: 12%; justify-content: center;
+  gap: clamp(4px, 1.8vw, 32px); padding: 0 14px;
+}
+button, input { font: inherit; background: none; border: 0; }
+a, button {
+  cursor: pointer; color: var(--secondary); text-decoration: none; font-weight: 500;
+  gap: 9px; border-radius: 9px; padding: 10px;
+}
+a:hover, button:hover, :focus-visible { color: var(--white); background: #ffffff0b; }
+:focus-visible { outline: 2px solid var(--lavender); outline-offset: 3px; }
+svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+nav svg { color: var(--secondary); }
+nav a:hover svg, nav button:hover svg { color: var(--lavender); }
+kbd { font: 12px 'JetBrains Mono', monospace; color: var(--secondary); padding: 1px 5px; border-radius: 5px; border: 1px solid #ffffff30; }
+dialog {
+  width: min(510px, 90vw); padding: 0; background: var(--surface); color: var(--text);
+  border: 1px solid #ffffff22; border-radius: 18px; box-shadow: 0 22px 85px #0007;
+}
+dialog::backdrop { background: #10101577; backdrop-filter: blur(12px); }
+label { padding: 10px 12px 10px 20px; gap: 12px; border-bottom: 1px solid #ffffff10; }
+label svg { color: var(--lavender); }
+input { color: inherit; font-size: 16px; flex: 1; min-width: 0; caret-color: var(--lavender); }
+input:focus-visible { outline: none; background: none; }
+#results { padding: 8px; max-height: min(55vh, 336px); overflow: auto; }
+#results a { padding: 13px; justify-content: space-between; }
+#results a[aria-selected=true] { color: var(--white); background: var(--selection); }
+#results span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+small { color: var(--secondary); font: 12px 'JetBrains Mono', monospace; }
+@media (max-width: 600px) {
+  nav { flex-wrap: wrap; bottom: 6%; }
+  nav a, nav button { flex-direction: column; font-size: 12px; padding: 6px; }
+  #open kbd { display: none; }
+}

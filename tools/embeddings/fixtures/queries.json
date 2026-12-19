@@ -1,0 +1,14 @@
+[
+  {"id":"q01","lang":"en","text":"How long did people wait for a bus after the northern express expansion?"},
+  {"id":"q02","lang":"en","text":"What kept classrooms cooler at the west school in July?"},
+  {"id":"q03","lang":"en","text":"How much water did each of the two systems at the station retain in the spring storm?"},
+  {"id":"q04","lang":"pl","text":"Jak zmieniła się punktualność autobusów na północy?"},
+  {"id":"q05","lang":"pl","text":"Dlaczego jesienią ogród na rynku nie pomieścił deszczówki?"},
+  {"id":"q06","lang":"pl","text":"Które grupy częściej odwiedzały muzeum w sobotnie wieczory po zmianie godzin otwarcia?"},
+  {"id":"q07","lang":"en","text":"What fraction of southern express bus riders gave up commuting by car?"},
+  {"id":"q08","lang":"en","text":"How much rain did the market square garden catch in spring?"},
+  {"id":"q09","lang":"en","text":"Which upgrades helped each preschool save on winter heating?"},
+  {"id":"q10","lang":"pl","text":"Jaka część pasażerów przyspieszonej linii północnej wcześniej jeździła do pracy autem?"},
+  {"id":"q11","lang":"pl","text":"Dlaczego jesienią zawiódł ogród deszczowy przy dworcu?"},
+  {"id":"q12","lang":"pl","text":"Kto częściej przychodził wieczorem do biblioteki, gdy w tygodniu zaczęto ją później zamykać?"}
+]

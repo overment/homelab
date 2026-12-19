@@ -1,0 +1,86 @@
+#!/usr/bin/env -S python3 -IB
+"""hf-verify DEST: check the local manifest written by hf-fetch."""
+
+from contextlib import contextmanager, ExitStack
+import hashlib
+import os
+import re
+import stat
+import sys
+
+
+MANIFEST = ".hf-manifest.tsv"
+DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+ROW = re.compile(r"(0|[1-9][0-9]*)\t(-|[0-9a-fA-F]{64})\t([^\x00-\x1f\x7f\\]+)\n")
+
+
+@contextmanager
+def regular_file(root, name):
+    parts = name.split("/")
+    if re.match(r"[A-Za-z]:", name) or any(part in ("", ".", "..") for part in parts):
+        raise ValueError(f"unsafe path: {name}")
+    # Open one component at a time: O_NOFOLLOW protects only the last component.
+    with ExitStack() as stack:
+        for part in parts[:-1]:
+            root = os.open(part, DIRECTORY, dir_fd=root)
+            stack.callback(os.close, root)
+        # Do not block on a FIFO before we can check the file type.
+        fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root)
+        with os.fdopen(fd, "rb") as file:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError(f"not a regular file: {name}")
+            yield file, info
+
+
+def check_file(file, info, size, sha, name):
+    if str(info.st_size) != size:
+        raise ValueError(f"SIZE {name}")
+    digest = hashlib.sha256() if sha != "-" else None
+    # Even a size-only file must be readable in full.
+    count = 0
+    for chunk in iter(lambda: file.read(1024 * 1024), b""):
+        count += len(chunk)
+        if digest is not None:
+            digest.update(chunk)
+    if count != info.st_size:
+        raise ValueError(f"SIZE {name}")
+    if digest is not None and digest.hexdigest() != sha.lower():
+        raise ValueError(f"SHA {name}")
+
+
+def verify(dest):
+    with ExitStack() as stack:
+        root = os.open(dest.rstrip("/") or "/", DIRECTORY)
+        stack.callback(os.close, root)
+        manifest, meta = stack.enter_context(regular_file(root, MANIFEST))
+        # Catch aliases on case-insensitive volumes and references to the manifest.
+        seen = {(meta.st_dev, meta.st_ino)}
+        number = 0
+        for number, line in enumerate(manifest, 1):
+            row = ROW.fullmatch(line.decode("utf-8"))
+            if not row:
+                raise ValueError(f"malformed manifest row {number}")
+            size, sha, name = row.groups()
+            with regular_file(root, name) as (file, info):
+                key = (info.st_dev, info.st_ino)
+                if key in seen:
+                    raise ValueError(f"duplicate file: {name}")
+                seen.add(key)
+                check_file(file, info, size, sha, name)
+        if not number:
+            raise ValueError("empty manifest")
+        return number
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or not sys.argv[1]:
+        print("usage: hf-verify DEST", file=sys.stderr)
+        sys.exit(2)
+    dest = sys.argv[1]
+    try:
+        count = verify(dest)
+    except (OSError, ValueError) as error:
+        print(f"FAILED: {dest}: {error}", file=sys.stderr)
+        sys.exit(1)
+    print(f"OK {count} files: {dest}")

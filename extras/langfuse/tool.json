@@ -1,0 +1,189 @@
+{
+  "$langfuseDashboard": true,
+  "version": 1,
+  "name": "Demo: TOOL",
+  "description": "Synthetic example",
+  "filters": [],
+  "widgets": [
+    {
+      "type": "widget",
+      "x": 0,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 3,
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 2,
+        "name": "Calls",
+        "description": "Synthetic TOOL observations only",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "stringOptions",
+            "operator": "any of",
+            "value": [
+              "TOOL"
+            ]
+          },
+          {
+            "column": "name",
+            "type": "stringOptions",
+            "operator": "any of",
+            "value": [
+              "demo.tool"
+            ]
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        },
+        "minVersion": 2,
+        "definition": {
+          "schemaVersion": 1,
+          "kind": "multiQuery",
+          "config": {
+            "title": "Calls",
+            "description": "Synthetic TOOL observations only",
+            "queries": [
+              {
+                "id": "q0",
+                "label": "Calls",
+                "view": "observations",
+                "filters": [
+                  {
+                    "column": "type",
+                    "type": "stringOptions",
+                    "operator": "any of",
+                    "value": [
+                      "TOOL"
+                    ]
+                  },
+                  {
+                    "column": "name",
+                    "type": "stringOptions",
+                    "operator": "any of",
+                    "value": [
+                      "demo.tool"
+                    ]
+                  }
+                ],
+                "dimensions": [],
+                "metrics": [
+                  {
+                    "id": "count_count",
+                    "measure": "count",
+                    "aggregation": "count",
+                    "label": "Calls"
+                  }
+                ]
+              }
+            ],
+            "display": {
+              "chartType": "NUMBER"
+            },
+            "formulas": []
+          }
+        }
+      }
+    },
+    {
+      "type": "widget",
+      "x": 6,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 3,
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 2,
+        "name": "Median latency",
+        "description": "Synthetic TOOL observations only",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "latency",
+            "agg": "p50"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "stringOptions",
+            "operator": "any of",
+            "value": [
+              "TOOL"
+            ]
+          },
+          {
+            "column": "name",
+            "type": "stringOptions",
+            "operator": "any of",
+            "value": [
+              "demo.tool"
+            ]
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        },
+        "minVersion": 2,
+        "definition": {
+          "schemaVersion": 1,
+          "kind": "multiQuery",
+          "config": {
+            "title": "Median latency",
+            "description": "Synthetic TOOL observations only",
+            "queries": [
+              {
+                "id": "q0",
+                "label": "Median latency",
+                "view": "observations",
+                "filters": [
+                  {
+                    "column": "type",
+                    "type": "stringOptions",
+                    "operator": "any of",
+                    "value": [
+                      "TOOL"
+                    ]
+                  },
+                  {
+                    "column": "name",
+                    "type": "stringOptions",
+                    "operator": "any of",
+                    "value": [
+                      "demo.tool"
+                    ]
+                  }
+                ],
+                "dimensions": [],
+                "metrics": [
+                  {
+                    "id": "p50_latency",
+                    "measure": "latency",
+                    "aggregation": "p50",
+                    "label": "Median latency"
+                  }
+                ]
+              }
+            ],
+            "display": {
+              "chartType": "NUMBER"
+            },
+            "formulas": []
+          }
+        }
+      }
+    }
+  ]
+}

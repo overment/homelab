@@ -1,0 +1,53 @@
+# Keep input anchored. Only the SSH host stays with commands in scrollback.
+format = '$hostname$character'
+right_format = '$directory$git_branch$git_commit$git_status$git_state$cmd_duration$status'
+continuation_prompt = '  '
+add_newline = false
+
+[hostname]
+ssh_only = true
+format = '[$hostname](@cyan@) '
+
+[character]
+success_symbol = '[\$](@lavender@)'
+error_symbol = '[\$](@coral@)'
+vimcmd_symbol = '[%](@lavender@)'
+
+[directory]
+format = '[$path](@secondary@)[$read_only](@gold@)'
+read_only = ' read-only'
+truncate_to_repo = false
+truncation_length = 1
+truncation_symbol = ''
+
+[git_branch]
+format = '  [$branch](@muted@)'
+only_attached = true
+truncation_length = 24
+
+[git_commit]
+format = '  [$hash](@muted@)'
+
+[git_status]
+format = '[$all_status$ahead_behind](@gold@)'
+modified = '  edited'
+staged = '  staged'
+untracked = '  new'
+deleted = '  deleted'
+renamed = '  renamed'
+conflicted = '  conflict'
+stashed = ''
+ahead = '  ahead'
+behind = '  behind'
+diverged = '  diverged'
+
+[git_state]
+format = '  [$state( $progress_current/$progress_total)](@coral@)'
+
+[cmd_duration]
+min_time = 2500
+format = '  [$duration](@muted@)'
+
+[status]
+disabled = false
+format = '  [exit $status](@coral@)'

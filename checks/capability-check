@@ -1,0 +1,358 @@
+#!/usr/bin/env -S python3 -IBS
+"""Read local capability facts, not host declarations."""
+
+import argparse
+import errno
+import http.client
+import io
+import json
+import os
+import re
+import signal
+import stat
+import subprocess
+import sys
+import wave
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+BASE = Path(__file__).resolve().parents[1]
+STANDALONE = (BASE / 'flake.nix').is_file()
+TOOLS = BASE / 'tools' if STANDALONE else BASE.parent / 'nix'
+sys.path.insert(0, str(TOOLS / 'transcribe-local'))
+from models import MODELS, verify
+
+
+# Execute only known tools from package locations. A shadow elsewhere is a
+# finding, not permission to run it (or to silently try the next match).
+PROVIDERS = {
+    '/nix/store': 'nix', '/opt/homebrew/Cellar': 'homebrew',
+    '/usr/local/Cellar': 'homebrew', '/usr/bin': 'system',
+}
+MEDIA = {
+    'ffmpeg': (['-version'], 'ffmpeg version '),
+    'ffprobe': (['-version'], 'ffprobe version '),
+    'deno': (['--version'], 'deno '),
+    'yt-dlp': (['--ignore-config', '--no-plugin-dirs', '--no-update', '--no-cache-dir',
+                '--no-remote-components', '--version'], ''),
+    'transcribe': (['--version'], ''),
+    'transcribe-local': (['run', '--help'], None),
+}
+if not STANDALONE:
+    MEDIA['watch-video'] = (['--version'], '')
+DOCUMENTS = {'pandoc': (['--version'], 'pandoc '), 'pdftotext': (['-v'], 'pdftotext version ')}
+WEB = {'curl': (['--disable', '--version'], 'curl ')}
+LIMIT = 65536
+# Conservative floors in bytes, not a substitute for checking the pins.
+MIN_WEIGHTS = {'full': 2_500_000_000, 'nano': 550_000_000, 'whisper': 1_600_000_000}
+
+
+class Blocked(Exception):
+    """Only fixed reason codes cross the output boundary."""
+
+
+def timeout(*_):
+    raise Blocked('timeout')
+
+
+def observe(probe, *args, seconds=4):
+    fact = {'state': 'blocked', 'reason': None, 'source': None, 'version': None, 'shadowed': False}
+    signal.alarm(seconds)
+    try:
+        fact['state'], fact['reason'] = probe(fact, *args)
+    except Blocked as error:
+        fact['reason'] = str(error)
+    except (OSError, RuntimeError, http.client.HTTPException):
+        fact['reason'] = 'unavailable'
+    finally:
+        signal.alarm(0)
+    return fact
+
+
+def path_directory(entry):
+    if not entry.startswith('~'):
+        return entry
+    prefix, slash, suffix = entry.partition('/')
+    if prefix == '~':
+        base = os.environ.get('HOME')
+    elif prefix == '~+' or re.fullmatch(r'~\+?0+', prefix):
+        base = os.getcwd()
+    elif prefix == '~-':
+        base = os.environ.get('OLDPWD')
+    else:
+        # Bash does not export its directory stack (even ~-0 means the
+        # bottom, not the top). Do not query account services for ~user.
+        return None
+    return base + slash + suffix if base else None
+
+
+def lookup(name, fact):
+    selected = None
+    denied = False
+    directories = os.environ['PATH'].split(os.pathsep) if 'PATH' in os.environ else []
+    if len(directories) > 128:
+        raise Blocked('path-limit')
+    for entry in directories:
+        directory = path_directory(entry)
+        if directory is None:
+            if selected is None:
+                raise Blocked('path-uncertain')
+            continue  # An unknown later entry cannot change the winner.
+        path = Path(directory) / name
+        try:
+            if not stat.S_ISREG(path.stat().st_mode) or not os.access(path, os.X_OK):
+                denied = True
+                continue
+        except PermissionError:
+            denied = True
+            continue
+        except OSError as error:
+            if error.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP, errno.ENAMETOOLONG):
+                continue
+            raise
+        target = path.resolve(strict=True)
+        if selected is None:
+            selected = target
+            fact['source'] = 'other'
+            if path.is_absolute() and target.name == name and target.parent.name == 'bin':
+                for root, provider in PROVIDERS.items():
+                    if Path(root) in target.parents:
+                        fact['source'] = provider
+                        break
+        elif target != selected:
+            fact['shadowed'] = True
+            break
+    if not selected and denied:
+        raise Blocked('access')
+    return selected
+
+
+def run(path, args, data=b'', *, stderr=subprocess.DEVNULL):
+    # No shell, inherited input, credentials, config home, update check or cache.
+    env = {'PATH': '/usr/bin:/bin', 'HOME': '/dev/null', 'LC_ALL': 'C',
+           'DENO_NO_UPDATE_CHECK': '1', 'PYTHONDONTWRITEBYTECODE': '1'}
+    try:
+        child = subprocess.Popen([path, *args], env=env, cwd='/', start_new_session=True,
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr)
+    except FileNotFoundError:
+        raise Blocked('missing-interpreter')
+    except OSError as error:
+        if error.errno in (errno.ENOEXEC, getattr(errno, 'EBADARCH', 86)):
+            raise Blocked('incompatible-executable')
+        raise
+    try:
+        with child.stdout:
+            with child.stdin:
+                child.stdin.write(data)
+            output = child.stdout.read(LIMIT + 1)
+        if len(output) > LIMIT:
+            raise Blocked('output-limit')
+        if child.wait() != 0:
+            raise Blocked('command-failed')
+        return output
+    finally:
+        if child.returncode is None:
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                # macOS can deny a group signal after the writer exits on SIGPIPE.
+                child.kill()
+            try:
+                child.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                raise Blocked('timeout')
+
+
+def audio_test(name, path):
+    pcm = b'\x01\x00' * 80
+    data = io.BytesIO()
+    with wave.open(data, 'wb') as wav:
+        wav.setparams((1, 2, 8000, 0, 'NONE', ''))
+        wav.writeframes(pcm)
+    if name == 'ffmpeg':
+        args = ['-v', 'error', '-i', 'pipe:0', '-f', 's16le', 'pipe:1']
+        return run(path, args, data.getvalue()) == pcm
+    args = ['-v', 'error', '-show_entries', 'stream=sample_rate', '-of', 'csv=p=0', 'pipe:0']
+    return run(path, args, data.getvalue()).strip() == b'8000'
+
+
+def tool(fact, name, args, prefix):
+    path = lookup(name, fact)
+    if not path:
+        return 'missing', 'not-on-path'
+    if fact['source'] == 'other':
+        return 'unverified', 'unknown-provider'
+    if name == 'transcribe-local':
+        host = os.uname()
+        if host.sysname != 'Darwin' or host.machine != 'arm64' or int(host.release.split('.')[0]) < 23:
+            raise Blocked('requires-macos14-arm64')
+        help_text = run(path, args)
+        if b'--model-dir' not in help_text or b'--no-fallback' not in help_text:
+            raise Blocked('incompatible-cli')
+        return 'unverified', 'help-only'
+    # Some tools, including pdftotext, print their version on stderr.
+    output = run(path, args, stderr=subprocess.STDOUT)
+    line = output.partition(b'\n')[0].decode('ascii', 'replace')
+    if prefix:
+        match = re.match(re.escape(prefix) + r'([0-9]{1,4}(?:\.[0-9]{1,4}){1,3})(?: |$)', line)
+    else:
+        match = re.fullmatch(r'([0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4})', line)
+    if not match:
+        raise Blocked('unexpected-version')
+    fact['version'] = match[1]
+    if name in ('ffmpeg', 'ffprobe'):
+        if audio_test(name, path):
+            return 'verified', 'synthetic-wav'
+    elif name == 'pandoc':
+        if run(path, ['-f', 'markdown', '-t', 'plain'], b'**check**\n').strip() == b'check':
+            return 'verified', 'markdown-to-text'
+    else:
+        return 'unverified', 'version-only'
+    raise Blocked('wrong-output')
+
+
+def home():
+    path = Path(os.environ.get('HOME', ''))
+    if not path.is_absolute():
+        raise Blocked('no-home')
+    return path
+
+
+def model(fact, name, check_hash):
+    spec = MODELS[name]
+    fact.update(source='local', expectedRevision=spec.revision)
+    root = home() / '.local/share/transcribe-local' / name
+    try:
+        if not stat.S_ISDIR(root.lstat().st_mode):
+            raise Blocked('invalid-directory')
+    except FileNotFoundError:
+        return 'missing', 'no-directory'
+    # Only inspect the pinned inventory. Stop at the first extra entry, never
+    # follow a symlink, and never read weights during the default check.
+    files = {root / key for key in spec.files}
+    folders = {path.parent for path in files}
+    expected = files | (folders - {root})
+    for folder in sorted(folders):
+        if folder in expected:  # Parent scan did not see this subdirectory.
+            raise Blocked('partial')
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                path = Path(entry.path)
+                if path not in expected or entry.is_symlink():
+                    raise Blocked('unexpected-entry')
+                expected.remove(path)
+                if path in folders and entry.is_dir(follow_symlinks=False):
+                    continue
+                info = entry.stat(follow_symlinks=False)
+                if path not in files or not stat.S_ISREG(info.st_mode) or not info.st_size:
+                    raise Blocked('partial')
+                if path.suffix == '.safetensors' and info.st_size < MIN_WEIGHTS[name]:
+                    raise Blocked('partial')
+                if not os.access(path, os.R_OK):
+                    raise Blocked('access')
+    if expected:
+        raise Blocked('partial')
+    if not check_hash:
+        return 'unverified', 'inventory-only'
+    try:
+        verify(spec, root)
+    except ValueError:
+        raise Blocked('invalid-snapshot')
+    return 'verified', 'sha256'
+
+
+def chrome(fact):
+    fact['source'] = 'cache'
+    # A cache directory name is not evidence of the browser's version.
+    try:
+        entries = os.scandir(home() / 'Library/Caches/chrome-for-testing')
+    except FileNotFoundError:
+        return 'missing', 'not-in-cache'
+    binary = 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'
+    denied = False
+    with entries:
+        for count, entry in enumerate(entries):
+            if count >= 16:
+                raise Blocked('cache-limit')
+            if not re.fullmatch(r'[0-9]+(?:\.[0-9]+){3}', entry.name):
+                continue
+            path = Path(entry.path) / binary
+            try:
+                if stat.S_ISREG(path.stat().st_mode) and os.access(path, os.X_OK):
+                    return 'unverified', 'not-launched'
+                denied = True
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+    if denied:
+        raise Blocked('access')
+    return 'missing', 'not-in-cache'
+
+
+def readiness(fact):
+    fact['source'] = 'loopback'
+    conn = http.client.HTTPConnection('127.0.0.1', 3002, timeout=2)
+    try:
+        conn.request('GET', '/health/readiness')
+        if conn.getresponse().status != 200:
+            raise Blocked('not-ready')
+        return 'verified', 'http-200'
+    finally:
+        conn.close()
+
+
+def collect(args):
+    tools = {}
+    commands = MEDIA.copy()
+    if args.documents:
+        commands.update(DOCUMENTS)
+    if args.web:
+        commands.update(WEB)
+    for name, (argv, prefix) in commands.items():
+        tools[name] = observe(tool, name, argv, prefix)
+    if args.web:
+        tools['chrome-for-testing'] = observe(chrome)
+    if args.firecrawl_readiness:
+        tools['firecrawl-readiness'] = observe(readiness)
+    models = {}
+    for name in MODELS:
+        check_hash = name == args.verify_model
+        models[name] = observe(model, name, check_hash, seconds=60 if check_hash else 4)
+    asr = tools['transcribe-local']
+    if asr['reason'] == 'help-only' and all(m['state'] in ('missing', 'blocked') for m in models.values()):
+        asr.update(state='blocked', reason='no-model')
+    sandbox = os.environ.get('LIMEN_INSIDE_THE_SANDBOX') == 'sandbox-exec'
+    arch = os.uname().machine
+    return {'schemaVersion': 1, 'testedAt': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+            'context': 'limen-sandbox' if sandbox else 'unmarked',
+            'arch': arch if arch in ('arm64', 'x86_64') else 'other', 'tools': tools, 'models': models}
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, 'Invalid arguments. See capability-check --help.\n')
+
+
+def main():
+    parser = Parser(prog='capability-check', allow_abbrev=False)
+    parser.add_argument('--json', action='store_true')
+    parser.add_argument('--documents', action='store_true', help='include Pandoc and pdftotext')
+    parser.add_argument('--web', action='store_true', help='include curl and Chrome inventory only')
+    parser.add_argument('--firecrawl-readiness', action='store_true', help='contact the loopback pilot')
+    parser.add_argument('--verify-model', choices=MODELS, help='read and hash one local snapshot')
+    args = parser.parse_args()
+    signal.signal(signal.SIGALRM, timeout)
+    report = collect(args)
+    if args.json:
+        print(json.dumps(report))
+        return
+    print('{testedAt}  {context}  {arch}'.format(**report))
+    for group in ('tools', 'models'):
+        for name, fact in report[group].items():
+            extra = ' (shadows another)' if fact['shadowed'] else ''
+            print(f"{name:20} {fact['state']:10} {fact['reason']:24} {fact['source'] or '-'}",
+                  (fact['version'] or '-') + extra)
+
+
+if __name__ == '__main__':
+    main()

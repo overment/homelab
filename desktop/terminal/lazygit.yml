@@ -1,0 +1,14 @@
+gui:
+  border: rounded
+  showFileIcons: false
+  showBottomLine: false
+  theme:
+    activeBorderColor: ['@lavender@', bold]
+    inactiveBorderColor: ['@muted@']
+    searchingActiveBorderColor: ['@cyan@']
+    optionsTextColor: ['@blue@']
+    selectedLineBgColor: ['@selection@']
+    unstagedChangesColor: ['@coral@']
+    defaultFgColor: ['@text@']
+update:
+  method: never

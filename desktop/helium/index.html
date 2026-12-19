@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="color-scheme" content="dark">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="launcher.js"></script>
+</head>
+<body>
+  <div class="sky" aria-hidden="true"><div class="moon"></div></div>
+  <main>
+    <nav aria-label="Shortcuts">
+      <a href="https://example.invalid/">
+        <svg viewBox="0 0 24 24"><path d="M12 2C11 9 9 11 2 12c7 1 9 3 10 10 1-7 3-9 10-10-7-1-9-3-10-10Z"/></svg>Home
+      </a>
+      <a href="https://example.invalid/projects">
+        <svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="19" r="2.5"/><path d="M6 7.5v9M18 8.5c0 6-12 1-12 8"/></svg>Projects
+      </a>
+      <button id="open" type="button" aria-label="Quick open" aria-haspopup="dialog" aria-keyshortcuts="/">
+        <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></svg><kbd>/</kbd>
+      </button>
+    </nav>
+    <dialog aria-label="Quick open">
+      <label>
+        <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></svg>
+        <input type="text" autocomplete="off" spellcheck="false" autofocus placeholder="Filter shortcuts…" aria-label="Filter shortcuts" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="results">
+        <button id="close" aria-label="Close"><kbd>esc</kbd></button>
+      </label>
+      <div id="results" role="listbox" aria-label="Destinations"></div>
+    </dialog>
+  </main>
+</body>
+</html>

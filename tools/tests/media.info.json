@@ -1,0 +1,25 @@
+{
+  "_type": "video",
+  "extractor": "fixture",
+  "extractor_key": "Fixture",
+  "id": "sample",
+  "title": "One synthetic second",
+  "duration": 1,
+  "formats": [
+    {
+      "format_id": "local",
+      "url": "file:///sample.mp4",
+      "ext": "mp4",
+      "vcodec": "mpeg4",
+      "acodec": "aac"
+    }
+  ],
+  "subtitles": {
+    "en": [
+      {
+        "ext": "vtt",
+        "data": "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nTest caption.\n"
+      }
+    ]
+  }
+}

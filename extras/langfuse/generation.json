@@ -1,0 +1,189 @@
+{
+  "$langfuseDashboard": true,
+  "version": 1,
+  "name": "Demo: GENERATION",
+  "description": "Synthetic example",
+  "filters": [],
+  "widgets": [
+    {
+      "type": "widget",
+      "x": 0,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 3,
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 2,
+        "name": "Calls",
+        "description": "Synthetic GENERATION observations only",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "count",
+            "agg": "count"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "stringOptions",
+            "operator": "any of",
+            "value": [
+              "GENERATION"
+            ]
+          },
+          {
+            "column": "name",
+            "type": "stringOptions",
+            "operator": "any of",
+            "value": [
+              "demo.generation"
+            ]
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        },
+        "minVersion": 2,
+        "definition": {
+          "schemaVersion": 1,
+          "kind": "multiQuery",
+          "config": {
+            "title": "Calls",
+            "description": "Synthetic GENERATION observations only",
+            "queries": [
+              {
+                "id": "q0",
+                "label": "Calls",
+                "view": "observations",
+                "filters": [
+                  {
+                    "column": "type",
+                    "type": "stringOptions",
+                    "operator": "any of",
+                    "value": [
+                      "GENERATION"
+                    ]
+                  },
+                  {
+                    "column": "name",
+                    "type": "stringOptions",
+                    "operator": "any of",
+                    "value": [
+                      "demo.generation"
+                    ]
+                  }
+                ],
+                "dimensions": [],
+                "metrics": [
+                  {
+                    "id": "count_count",
+                    "measure": "count",
+                    "aggregation": "count",
+                    "label": "Calls"
+                  }
+                ]
+              }
+            ],
+            "display": {
+              "chartType": "NUMBER"
+            },
+            "formulas": []
+          }
+        }
+      }
+    },
+    {
+      "type": "widget",
+      "x": 6,
+      "y": 0,
+      "x_size": 6,
+      "y_size": 3,
+      "widget": {
+        "$langfuseWidget": true,
+        "version": 2,
+        "name": "Tokens",
+        "description": "Synthetic GENERATION observations only",
+        "view": "observations",
+        "dimensions": [],
+        "metrics": [
+          {
+            "measure": "totalTokens",
+            "agg": "sum"
+          }
+        ],
+        "filters": [
+          {
+            "column": "type",
+            "type": "stringOptions",
+            "operator": "any of",
+            "value": [
+              "GENERATION"
+            ]
+          },
+          {
+            "column": "name",
+            "type": "stringOptions",
+            "operator": "any of",
+            "value": [
+              "demo.generation"
+            ]
+          }
+        ],
+        "chartType": "NUMBER",
+        "chartConfig": {
+          "type": "NUMBER"
+        },
+        "minVersion": 2,
+        "definition": {
+          "schemaVersion": 1,
+          "kind": "multiQuery",
+          "config": {
+            "title": "Tokens",
+            "description": "Synthetic GENERATION observations only",
+            "queries": [
+              {
+                "id": "q0",
+                "label": "Tokens",
+                "view": "observations",
+                "filters": [
+                  {
+                    "column": "type",
+                    "type": "stringOptions",
+                    "operator": "any of",
+                    "value": [
+                      "GENERATION"
+                    ]
+                  },
+                  {
+                    "column": "name",
+                    "type": "stringOptions",
+                    "operator": "any of",
+                    "value": [
+                      "demo.generation"
+                    ]
+                  }
+                ],
+                "dimensions": [],
+                "metrics": [
+                  {
+                    "id": "sum_totalTokens",
+                    "measure": "totalTokens",
+                    "aggregation": "sum",
+                    "label": "Tokens"
+                  }
+                ]
+              }
+            ],
+            "display": {
+              "chartType": "NUMBER"
+            },
+            "formulas": []
+          }
+        }
+      }
+    }
+  ]
+}

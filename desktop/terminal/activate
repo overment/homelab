@@ -1,0 +1,49 @@
+#!/bin/bash
+# Run from the built package, never during system activation.
+set -euo pipefail
+umask 077
+root=$(cd "$(dirname "$0")" && pwd -P)
+config="$HOME/.config/homelab"
+current="$config/terminal"
+rc="${ZDOTDIR:-$HOME}/.zshrc"
+# shellcheck disable=SC2016
+hook='[[ ! -r "$HOME/.config/homelab/terminal/init.zsh" ]] || source "$HOME/.config/homelab/terminal/init.zsh"'
+if [[ $EUID == 0 || $# != 1 || ! -x $root/bin/starship ]]; then
+  echo 'As the login user: PACKAGE/activate --files-only | --hook | --fonts' >&2
+  exit 2
+fi
+case $1 in
+  --fonts)
+    fonts="$HOME/Library/Fonts"
+    mkdir -p "$fonts"
+    for face in Regular Italic Bold BoldItalic; do
+      file="JetBrainsMono-$face.ttf"
+      if [[ -e $fonts/$file || -L $fonts/$file ]]; then
+        echo "Keeping existing $file" >&2
+      else
+        cp -n "$root/fonts/$file" "$fonts/$file"
+      fi
+    done
+    exit 0 ;;
+  --files-only|--hook) ;;
+  *) echo 'Expected --files-only, --hook or --fonts' >&2; exit 2 ;;
+esac
+mkdir -p "$config"
+if [[ -e $current && ! -L $current ]]; then
+  echo "Not replacing $current: expected a symlink" >&2
+  exit 1
+fi
+ln -sfn "$root" "$current"
+if [[ $1 == --hook ]]; then
+  if [[ -L $rc || ( -e $rc && ! -f $rc ) ]]; then
+    echo "Not editing $rc; add this manually: $hook" >&2
+    exit 1
+  fi
+  if [[ -f $rc ]]; then
+    if grep -Fxq "$hook" "$rc"; then exit 0; fi
+    backup=$(mktemp "$config/zshrc.before.XXXXXX")
+    cp "$rc" "$backup"
+    echo "Backup: $backup"
+  fi
+  printf '\n%s\n' "$hook" >> "$rc"
+fi

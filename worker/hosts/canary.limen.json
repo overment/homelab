@@ -1,0 +1,9 @@
+{
+	"repositories": ["example-org/worker-trial"],
+	"machine": "canary",
+	"places": ["canary", "mac"],
+	"readOnlyFolders": ["/nix/store"],
+	"limits": { "mostRunsAtOneTime": 1 },
+	"runsFolder": "/Volumes/Limen/runs",
+	"engine": { "provider": "openai", "model": "example-model" }
+}

@@ -1,0 +1,44 @@
+{
+  "8B": {
+    "repo": "Qwen/Qwen3-Embedding-8B",
+    "revision": "1d8ad4ca9b3dd8059ad90a75d4983776a23d44af",
+    "license": "apache-2.0",
+    "dimensions": 4096,
+    "files": {
+      "config.json": [729, "dcccf7c7890c8debc4af8dace8d6acd8dd50bd56d50d4d8b60529381ba3de3d7"],
+      "model-00001-of-00004.safetensors": [4900037024, "99b343597fe840706146144699a8b9188dd3387e43eb61faf0231b70b249d451"],
+      "model-00002-of-00004.safetensors": [4915959512, "dff635b0f6dbbaad2a2d633ef037ec0a39bc165cc1806c712fbd6fcbcb4526c0"],
+      "model-00003-of-00004.safetensors": [4983067656, "30b1d4c53d84eb018f642cad7b373f0aabf79699872d8702c1f38577c0a59a2f"],
+      "model-00004-of-00004.safetensors": [335570376, "36cbc9c60375693629f25743c1e77ebb1724af58e671b2376463193c7fd21ef6"],
+      "model.safetensors.index.json": [30432, "ceaf1429bfa18eecc75d079737e8d1fe8dc0627f5ec7e6a985514626d1ac6a77"],
+      "tokenizer.json": [11422947, "83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d"],
+      "tokenizer_config.json": [7256, "2f58f4bbd7bbce15d683f525954ef3a92cd82f5e06415a9c513859bf8ab72436"]
+    }
+  },
+  "4B": {
+    "repo": "Qwen/Qwen3-Embedding-4B",
+    "revision": "5cf2132abc99cad020ac570b19d031efec650f2b",
+    "license": "apache-2.0",
+    "dimensions": 2560,
+    "files": {
+      "config.json": [727, "78d2861cbbfd80eee05839200c5a3b7ed64c789f6c1cab4fbb84cc4eae33eaf5"],
+      "model-00001-of-00002.safetensors": [4965826464, "e70bfe3c970523fb7ef4eddffed2254ce3f1e7150c3de2af4342de129dd756f8"],
+      "model-00002-of-00002.safetensors": [3077765624, "ed1b87c8e9eb7e535a1a155e4fd00d9f4dba80e58a6db48a4c9f82cede7079c1"],
+      "model.safetensors.index.json": [30431, "9d130c7f24fa1f9a2a7e19fad42c7d6d2d6fea31b180bdf3e8aac1924c26c39a"],
+      "tokenizer.json": [11422947, "83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d"],
+      "tokenizer_config.json": [7256, "2f58f4bbd7bbce15d683f525954ef3a92cd82f5e06415a9c513859bf8ab72436"]
+    }
+  },
+  "0.6B": {
+    "repo": "Qwen/Qwen3-Embedding-0.6B",
+    "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+    "license": "apache-2.0",
+    "dimensions": 1024,
+    "files": {
+      "config.json": [727, "b5bf1f51fc45be473a54718cef92448d90a1be001bf9b9a44b8c7f10a19feaa9"],
+      "model.safetensors": [1191586416, "0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd"],
+      "tokenizer.json": [11423705, "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a"],
+      "tokenizer_config.json": [9706, "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0"]
+    }
+  }
+}

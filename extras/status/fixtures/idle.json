@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "sampledAt": "2026-06-18T14:32:00.000Z",
+  "decisions": [],
+  "work": [],
+  "machines": [
+    {"name": "Cedar", "kind": "desktop", "online": true, "polledAt": "2026-06-18T14:31:55.000Z", "slotsUsed": 0, "slotsTotal": 6, "cpuPct": 5, "pressure": "normal", "swapGB": 0.4, "diskFreeGB": 348, "diskTotalGB": 1000, "diskDeltaGB24h": 102, "build": "26.6.18", "draining": false, "inferenceActive": 0, "inferenceLimit": 4},
+    {"name": "Birch", "kind": "desktop", "online": true, "polledAt": "2026-06-18T14:31:52.000Z", "slotsUsed": 0, "slotsTotal": 6, "cpuPct": 3, "pressure": "normal", "swapGB": 0, "diskFreeGB": 526, "diskTotalGB": 1000, "diskDeltaGB24h": 12, "build": "26.6.18", "draining": false, "inferenceActive": 0, "inferenceLimit": 4},
+    {"name": "Maple", "kind": "laptop", "online": true, "polledAt": "2026-06-18T14:31:50.000Z", "slotsUsed": 0, "slotsTotal": 4, "cpuPct": 7, "pressure": "normal", "swapGB": 0, "diskFreeGB": 184, "diskTotalGB": 500, "diskDeltaGB24h": -6, "build": "26.6.18", "draining": false, "inferenceActive": null, "inferenceLimit": null},
+    {"name": "Elm", "kind": "laptop", "online": true, "polledAt": "2026-06-18T14:31:57.000Z", "slotsUsed": 0, "slotsTotal": 4, "cpuPct": 4, "pressure": "normal", "swapGB": 0, "diskFreeGB": 317, "diskTotalGB": 500, "diskDeltaGB24h": null, "build": "26.6.18", "draining": false, "inferenceActive": null, "inferenceLimit": null}
+  ],
+  "recent": []
+}

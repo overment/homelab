@@ -1,0 +1,26 @@
+name: Offline checks
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  fixtures:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Install FFmpeg for synthetic audio
+        run: command -v ffmpeg || brew install ffmpeg
+      - run: node --test tools/tests/clients.test.mjs extras/test.mjs checks/briefing/briefing-guard.test.mjs
+      - run: python3.13 -IBS -m unittest discover -s tools/transcribe-local
+      - run: python3.14 -IBS -m unittest discover -s tools/embeddings

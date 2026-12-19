@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "sampledAt": "2026-06-18T14:32:00.000Z",
+  "decisions": [
+    {
+      "kind": "incident", "repo": "paperkite-lab/relay", "number": 38,
+      "reason": "Cedar has only 18 GB free", "next": "Check the build cache before the next run.",
+      "since": "2026-06-18T14:24:00.000Z"
+    },
+    {
+      "kind": "merge", "repo": "paperkite-lab/atlas", "number": 216,
+      "reason": "Saved searches passed review", "next": "Check the final diff and merge when ready.",
+      "since": "2026-06-18T14:06:00.000Z"
+    }
+  ],
+  "work": [
+    {
+      "repo": "paperkite-lab/atlas", "issue": 218, "title": "Index places for offline search", "pull": null,
+      "attempts": [
+        {"number": 2, "phase": "build", "host": "Cedar", "startedAt": "2026-06-18T14:13:18.000Z", "lastActivityAt": "2026-06-18T14:31:48.000Z", "endedAt": null, "summary": "Checking index size against the storage budget."},
+        {"number": 1, "phase": "build", "host": "Birch", "startedAt": "2026-06-18T13:52:00.000Z", "lastActivityAt": "2026-06-18T14:11:00.000Z", "endedAt": "2026-06-18T14:11:00.000Z", "summary": "The first index exceeded the size limit."}
+      ]
+    },
+    {
+      "repo": "paperkite-lab/quill", "issue": 94, "title": "Keep footnotes with their citations", "pull": 97,
+      "attempts": [
+        {"number": 1, "phase": "review", "host": "Birch", "startedAt": "2026-06-18T14:24:46.000Z", "lastActivityAt": "2026-06-18T14:31:32.000Z", "endedAt": null, "summary": "Verifying page breaks in the print preview."}
+      ]
+    },
+    {
+      "repo": "paperkite-lab/relay", "issue": 36, "title": "Retry interrupted uploads", "pull": 39,
+      "attempts": [
+        {"number": 1, "phase": "publication", "host": "Maple", "startedAt": "2026-06-18T14:28:51.000Z", "lastActivityAt": "2026-06-18T14:31:55.000Z", "endedAt": null, "summary": "Publishing the reviewed changes to the pull request."}
+      ]
+    },
+    {
+      "repo": "paperkite-lab/atlas", "issue": 219, "title": "Refresh the terrain tile set", "pull": null,
+      "attempts": [
+        {"number": 1, "phase": "waiting", "host": "Cedar", "startedAt": "2026-06-18T14:30:12.000Z", "lastActivityAt": "2026-06-18T14:31:00.000Z", "endedAt": null, "summary": "Waiting for the place index to finish."}
+      ]
+    }
+  ],
+  "machines": [
+    {"name": "Cedar", "kind": "desktop", "online": true, "polledAt": "2026-06-18T14:31:55.000Z", "slotsUsed": 1, "slotsTotal": 6, "cpuPct": 64, "pressure": "normal", "swapGB": 0.4, "diskFreeGB": 18, "diskTotalGB": 1000, "diskDeltaGB24h": -34, "build": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "buildSource": "release", "watchCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRunCommits": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"], "draining": false, "inferenceActive": 2, "inferenceLimit": 4},
+    {"name": "Birch", "kind": "desktop", "online": true, "polledAt": "2026-06-18T14:31:52.000Z", "slotsUsed": 1, "slotsTotal": 6, "cpuPct": 38, "pressure": "normal", "swapGB": 0, "diskFreeGB": 526, "diskTotalGB": 1000, "diskDeltaGB24h": 12, "build": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "buildSource": "release", "watchCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "liveRunCommits": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"], "draining": false, "inferenceActive": 1, "inferenceLimit": 4},
+    {"name": "Maple", "kind": "laptop", "online": true, "polledAt": "2026-06-18T14:31:50.000Z", "slotsUsed": 1, "slotsTotal": 4, "cpuPct": 21, "pressure": "warning", "swapGB": 3.2, "diskFreeGB": 184, "diskTotalGB": 500, "diskDeltaGB24h": -6, "build": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "buildSource": "app", "watchCommit": null, "liveRunCommits": ["unknown"], "draining": true, "inferenceActive": null, "inferenceLimit": null},
+    {"name": "Elm", "kind": "laptop", "online": true, "polledAt": "2026-06-18T14:31:57.000Z", "slotsUsed": 0, "slotsTotal": 4, "cpuPct": 4, "pressure": "normal", "swapGB": 0, "diskFreeGB": 317, "diskTotalGB": 500, "diskDeltaGB24h": null, "build": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "buildSource": "release", "watchCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "liveRunCommits": [], "draining": false, "inferenceActive": null, "inferenceLimit": null}
+  ],
+  "recent": [
+    {"repo": "paperkite-lab/quill", "issue": 91, "title": "Export a selection as plain text", "result": "merged", "at": "2026-06-18T14:02:00.000Z"},
+    {"repo": "paperkite-lab/atlas", "issue": 201, "title": "Retire legacy map styles", "result": "closed", "at": "2026-06-18T12:50:00.000Z"}
+  ]
+}

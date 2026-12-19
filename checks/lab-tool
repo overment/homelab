@@ -1,0 +1,18 @@
+#!/bin/sh
+# Run one known CLI from an explicitly chosen package, not the caller's PATH.
+set -eu
+case ${1-} in
+  rg|ffmpeg|ffprobe|yt-dlp|deno|video-frames|document-text|feed-text|transcribe-local|transcribe|brave-search|firecrawl-local) tool=$1 ;;
+  *) echo 'Usage: lab-tool NAME [ARGS...] (known tools only)' >&2; exit 64 ;;
+esac
+shift
+case ${LAB_TOOL_ROOT-} in
+  /*:*) ;;
+  /*) if [ -f "$LAB_TOOL_ROOT/bin/$tool" ] && [ -x "$LAB_TOOL_ROOT/bin/$tool" ]; then
+        PATH=$LAB_TOOL_ROOT/bin:/usr/bin:/bin
+        export PATH
+        exec "$LAB_TOOL_ROOT/bin/$tool" "$@"
+      fi ;;
+esac
+echo 'lab-tool: set LAB_TOOL_ROOT to the absolute package directory containing bin/NAME' >&2
+exit 69
