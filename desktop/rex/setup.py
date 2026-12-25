@@ -23,7 +23,8 @@ def verify(bundle, identifier):
     run('/usr/bin/codesign', '--verify', '--strict', '-R', requirement, bundle)
 
 
-def install(dmg, desktop, server_dir=HOME / '.local/share/homelab'):
+def install_bundle(dmg, desktop):
+    server_dir = HOME / '.local/share/homelab'
     dest = APP if desktop else server_dir / 'Rex Server.rex'
     identifier = DOMAIN if desktop else DOMAIN + '.server'
     if not dest.exists():
@@ -45,7 +46,11 @@ def install(dmg, desktop, server_dir=HOME / '.local/share/homelab'):
     verify(dest, identifier)
     server = dest / HELPER if desktop else dest
     verify(server, DOMAIN + '.server')
-    binary = server / 'Contents/MacOS/rex'
+    return server / 'Contents/MacOS/rex'
+
+
+def install(dmg, desktop):
+    binary = install_bundle(dmg, desktop)
     CLI.parent.mkdir(parents=True, exist_ok=True)
     if CLI.resolve() != binary.resolve():
         CLI.symlink_to(binary)  # refuses to overwrite a different executable
@@ -59,7 +64,8 @@ def configure(template, theme):
     write_config(config, STATE)
 
 
-def write_config(config, state):
+def write_config(config, state, *, managed_cli=None):
+    cli = managed_cli or CLI
     dest = HOME / '.config/rex/init.lua'
     dest.parent.mkdir(parents=True, exist_ok=True)
     last = state / 'init.last'
@@ -69,11 +75,12 @@ def write_config(config, state):
     with tempfile.TemporaryDirectory(dir=dest.parent) as stage:
         draft = Path(stage) / 'init.lua'
         draft.write_text(config)
-        run(CLI, 'config', 'check', draft)
+        run(cli, 'config', 'check', draft)
         draft.replace(dest)
     last.write_text(config)
-    run(CLI, 'server', 'start')
-    run(CLI, '--autostart=false', 'config', 'reload')
+    if managed_cli is None:
+        run(cli, 'server', 'start')
+    run(cli, '--autostart=false', 'config', 'reload')
 
 
 # Use supported client actions rather than editing the running application's plist.

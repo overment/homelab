@@ -65,6 +65,7 @@ This [one-way export](docs/public-boundary.md) leaves out my real machines, host
 | Sample a clip without uploading it | [Media inspection](docs/media-inspection.md) |
 | Read a feed, PDF or DOCX offline | [Offline reading](docs/offline-reading.md) |
 | Transcribe, compare searches or prepare a model | [Speech, search and local AI](docs/local-ai.md) |
+| Delegate read-only Pi discovery to a local model | [Local codebase scouting](docs/local-scout.md) |
 | Try or undo one desktop setup | [Desktop setup](docs/desktop-setup.md) |
 | Enable an extra module, view synthetic status or check store safety | [Extras and operator checks](docs/extras.md) |
 | Verify files, probe an isolated job or inspect a review | [Utilities](docs/utilities.md) |

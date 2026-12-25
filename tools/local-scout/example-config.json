@@ -1,0 +1,30 @@
+{
+  "enabled": false,
+  "provider": "local-scout",
+  "baseUrl": "http://127.0.0.1:11434/v1",
+  "api": "openai-completions",
+  "credential": "$LOCAL_SCOUT_CREDENTIAL",
+  "model": {
+    "id": "qwen3-coder:30b",
+    "name": "Local Scout Model",
+    "contextWindow": 65536,
+    "maxTokens": 4096,
+    "reasoning": false,
+    "thinking": "off",
+    "compat": {
+      "thinkingFormat": "openai",
+      "supportsReasoningEffort": false
+    },
+    "samplingParams": {
+      "temperature": 0
+    }
+  },
+  "limits": {
+    "maxParallel": 3,
+    "softToolCalls": 15,
+    "hardToolCalls": 20,
+    "timeoutMs": 60000
+  },
+  "extraFolders": [],
+  "toolActivation": "auto"
+}

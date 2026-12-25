@@ -2,6 +2,8 @@
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
+const DEFAULT_REVIEWER = 'limen-reviewer';
+
 const query = `query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     nameWithOwner
@@ -34,7 +36,7 @@ function page(nodes, count, limit, key) {
   return nodes;
 }
 
-function opinions(pull) {
+function opinions(pull, reviewerLogin) {
   const { nodes, totalCount } = pull.latestOpinionatedReviews;
   const humans = new Set();
   let reviewer = null;
@@ -46,7 +48,7 @@ function opinions(pull) {
     if (author.__typename === 'User' && state === 'CHANGES_REQUESTED') {
       humans.add(same ? 'current-revision' : 'other-revision');
     }
-    if (author.__typename === 'Bot' && author.login === 'limen-reviewer') {
+    if (author.__typename === 'Bot' && author.login === reviewerLogin) {
       check(reviewer === null);
       reviewer = { verdict: state.toLowerCase().replaceAll('_', '-'), revision: same ? 'current' : 'other' };
     }
@@ -55,7 +57,7 @@ function opinions(pull) {
   return { reviewer, humanChanges };
 }
 
-function queue(repo, read) {
+function queue(repo, read, reviewerLogin) {
   const [owner, name] = repo.split('/');
   const result = read(['graphql', '-f', `query=${query}`, '-f', `owner=${owner}`, '-f', `name=${name}`]);
   check(!result.errors);
@@ -72,7 +74,7 @@ function queue(repo, read) {
     check(positive(Number(match[1])) && revision(pr.headRefOid) && typeof pr.isDraft === 'boolean');
     check([null, 'APPROVED', 'CHANGES_REQUESTED', 'REVIEW_REQUIRED'].includes(pr.reviewDecision));
     pulls.push({ url: `${base}/pull/${pr.number}`, issue: Number(match[1]), head: pr.headRefOid,
-      draft: pr.isDraft, github: pr.reviewDecision, ...opinions(pr) });
+      draft: pr.isDraft, github: pr.reviewDecision, ...opinions(pr, reviewerLogin) });
   }
   return { held, pulls };
 }
@@ -112,13 +114,14 @@ function receipts(repo, read, from, until) {
   return { state: disabled ? 'disabled' : 'active', from, until, counts, failures: failures.slice(0, 3) };
 }
 
-export function attention(repo, read, now) {
+export function attention(repo, read, now, reviewerLogin = DEFAULT_REVIEWER) {
   check(typeof repo === 'string' && /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i.test(repo));
   check(!['.', '..'].includes(repo.split('/')[1]));
+  check(/^[a-z0-9][a-z0-9-]{0,99}$/i.test(reviewerLogin));
   const until = iso(now);
   const from = iso(now - 86_400_000);
   const report = { repository: repo, asOf: until, complete: false, held: null, pulls: null, wake: { state: 'unknown' } };
-  try { Object.assign(report, queue(repo, read)); } catch {}
+  try { Object.assign(report, queue(repo, read, reviewerLogin)); } catch {}
   try { report.wake = receipts(repo, read, from, until); } catch {}
   report.complete = report.pulls !== null && report.wake.state !== 'unknown';
   return report;
@@ -134,12 +137,12 @@ function read(args) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    check(process.argv.length === 3);
-    const report = attention(process.argv[2], read, Date.now());
+    check([3, 4].includes(process.argv.length));
+    const report = attention(process.argv[2], read, Date.now(), process.argv[3]);
     console.log(JSON.stringify(report, null, 2));
     if (!report.complete) process.exitCode = 1;
   } catch {
-    console.error('Usage: node limen-attention.mjs owner/name');
+    console.error('Usage: node limen-attention.mjs owner/name [reviewer-app-login]');
     process.exitCode = 2;
   }
 }

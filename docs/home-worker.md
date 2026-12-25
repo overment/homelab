@@ -57,7 +57,7 @@ Add `host.nix` alongside the flake (replace the examples). Run `nix flake lock p
 
 - Use your existing login and actual installer (`upstream` if nix-darwin manages Nix). Review `system.stateVersion = 7` against your system. Start on a fresh machine; don't overwrite an existing setup. The module does not manage shell startup files by default.
 - Install Limen separately under `~/.local/share/limen/app`. Set `entrypoint` to the **actual** relative Node CLI file from that release, not a shell wrapper. Confirm it supports Node 24 and the `watch` subcommand. Install and authenticate Pi as that login, adding its binary directory to `path` if needed. No login shell is read by the agent. Do not also install a second watch service.
-- Create the runs directory on local encrypted storage with mode `0700`. Use an absolute path in the live settings. The example volume is not created by this flake. Verify the release supports your chosen location and sandbox before starting.
+- Create the runs directory on local encrypted storage with mode `0700`. Use an APFS volume: current Limen releases then let many runs share the disk space of one copy of the Git history. Use an absolute path in the live settings. The example volume is not created by this flake. Verify the release supports your chosen location and sandbox before starting.
 - Leave `configuration` unset to keep live settings out of the store. Only point it at a non-sensitive fixture if you want a byte comparison. Optional `darwinModules.secrets` expects encrypted age files and a provisioned host identity; it isn't needed for this trial.
 
 ## 3. Limit access before starting

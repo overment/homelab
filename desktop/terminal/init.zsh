@@ -4,8 +4,12 @@
 
 _homelab_root=${${(%):-%x}:A:h}
 path=("$_homelab_root/bin" ${path:#$_homelab_root/bin})
-if [[ -x $HOME/.local/bin/rex && ! -x ${commands[rex]-} ]]; then
-  path+=("$HOME/.local/bin")
+if [[ ! -x ${commands[rex]-} ]]; then
+  if [[ -x /run/current-system/sw/bin/rex ]]; then
+    path+=(/run/current-system/sw/bin)
+  elif [[ -x $HOME/.local/bin/rex ]]; then
+    path+=("$HOME/.local/bin")
+  fi
 fi
 export STARSHIP_CONFIG="$_homelab_root/starship.toml"
 

@@ -40,7 +40,7 @@ MEDIA = {
     'transcribe-local': (['run', '--help'], None),
 }
 if not STANDALONE:
-    MEDIA['watch-video'] = (['--version'], '')
+    MEDIA['inspect-media'] = (['--version'], '')
 DOCUMENTS = {'pandoc': (['--version'], 'pandoc '), 'pdftotext': (['-v'], 'pdftotext version ')}
 WEB = {'curl': (['--disable', '--version'], 'curl ')}
 LIMIT = 65536
@@ -189,6 +189,9 @@ def tool(fact, name, args, prefix):
             raise Blocked('requires-macos14-arm64')
         help_text = run(path, args)
         if b'--model-dir' not in help_text or b'--no-fallback' not in help_text:
+            raise Blocked('incompatible-cli')
+        # Older builds support run but reject a recording as the first argument.
+        if b'FILE' not in run(path, ['--help']).split():
             raise Blocked('incompatible-cli')
         return 'unverified', 'help-only'
     # Some tools, including pdftotext, print their version on stderr.

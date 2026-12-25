@@ -21,6 +21,6 @@ jobs:
           python-version: '3.14'
       - name: Install FFmpeg for synthetic audio
         run: command -v ffmpeg || brew install ffmpeg
-      - run: node --test tools/tests/clients.test.mjs extras/test.mjs checks/briefing/briefing-guard.test.mjs
+      - run: node --test tools/tests/clients.test.mjs extras/test.mjs checks/briefing/briefing-guard.test.mjs tools/local-scout/pi-local-scout.test.mjs
       - run: python3.13 -IBS -m unittest discover -s tools/transcribe-local
       - run: python3.14 -IBS -m unittest discover -s tools/embeddings
