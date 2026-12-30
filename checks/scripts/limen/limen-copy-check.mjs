@@ -32,7 +32,7 @@ function validate(copy) {
     check(places.length);
   }
   if (limits !== undefined) {
-    fields(limits, ['mostRunsAtOneTime', 'mostRunMs']);
+    fields(limits, ['mostRunsAtOneTime', 'mostRunMs', 'mostReviewRounds']);
     check(Object.keys(limits).length && Object.values(limits).every(n => Number.isSafeInteger(n) && n > 0));
   }
   if (sandbox !== undefined) check(['sandbox-exec', 'bwrap', 'none'].includes(sandbox));

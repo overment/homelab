@@ -25,6 +25,5 @@
     "hardToolCalls": 20,
     "timeoutMs": 60000
   },
-  "extraFolders": [],
-  "toolActivation": "auto"
+  "extraFolders": []
 }

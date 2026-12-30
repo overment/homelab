@@ -110,7 +110,7 @@ test('apply, check, idempotency, provider preservation, and clean remove', () =>
     const agentsMd = join(agentDir, 'AGENTS.md');
     writeFileSync(agentsMd, '# User rules\n\nKeep responses concise.\n', { mode: 0o600 });
     const subCfg = join(agentDir, 'extensions', 'subagent', 'config.json');
-    writeFileSync(subCfg, JSON.stringify({ toolActivation: 'dynamic', customFlag: true }, null, 2), { mode: 0o600 });
+    writeFileSync(subCfg, JSON.stringify({ customFlag: true }, null, 2), { mode: 0o600 });
 
     const cfgPath = join(base, 'local-scout.json');
     writeFileSync(
@@ -133,7 +133,6 @@ test('apply, check, idempotency, provider preservation, and clean remove', () =>
           samplingParams: { temperature: 0 },
         },
         limits: { maxParallel: 3, softToolCalls: 15, hardToolCalls: 20, timeoutMs: 60000 },
-        toolActivation: 'auto',
       }),
       { mode: 0o600 },
     );
@@ -172,11 +171,26 @@ test('apply, check, idempotency, provider preservation, and clean remove', () =>
     const agentsText = readFileSync(agentsMd, 'utf8');
     assert.match(agentsText, /# User rules/);
     assert.match(agentsText, /<!-- homelab:local-scout -->/);
+    assert.doesNotMatch(agentsText, /interactive Pi only/);
+    assert.match(agentsText, /interactive and non-interactive Pi/);
+    assert.match(agentsText, /Before .*searches in parallel, consider .*`local-scout`/);
+    assert.match(agentsText, /No required first tool or number of waves/);
+    assert.match(agentsText, /next wave/i);
+    assert.doesNotMatch(agentsText, /judge[s]? poorly|not why/);
+    assert.match(agentDoc, /counterexample/);
+    assert.match(agentDoc, /inference/);
+    const paused = join(agentDir, 'local-scout', 'local-scout.md.paused');
+    writeFileSync(paused, agentDoc);
+    for (const mode of ['--apply', '--remove']) {
+      const attempt = runScript([mode, '--config', cfgPath, '--agent-dir', agentDir]);
+      assert.equal(attempt.code, 1);
+      assert.match(attempt.stderr, /paused/i);
+      assert.equal(readFileSync(paused, 'utf8'), agentDoc);
+    }
+    rmSync(paused);
     assert.match(agentsText, /<!-- \/homelab:local-scout -->/);
 
-    const updatedSub = JSON.parse(readFileSync(subCfg, 'utf8'));
-    assert.equal(updatedSub.toolActivation, 'auto');
-    assert.equal(updatedSub.customFlag, true);
+    assert.deepEqual(JSON.parse(readFileSync(subCfg, 'utf8')), { customFlag: true });
 
     const remove = runScript(['--remove', '--config', cfgPath, '--agent-dir', agentDir]);
     assert.equal(remove.code, 0, remove.stderr);
@@ -187,9 +201,7 @@ test('apply, check, idempotency, provider preservation, and clean remove', () =>
     assert.equal(existsSync(join(agentDir, 'agents', 'local-scout.md')), false);
     assert.equal(existsSync(join(agentDir, 'local-scout')), false);
     assert.equal(readFileSync(agentsMd, 'utf8'), '# User rules\n\nKeep responses concise.\n');
-    const restoredSub = JSON.parse(readFileSync(subCfg, 'utf8'));
-    assert.equal(restoredSub.toolActivation, 'dynamic');
-    assert.equal(restoredSub.customFlag, true);
+    assert.deepEqual(JSON.parse(readFileSync(subCfg, 'utf8')), { customFlag: true });
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
@@ -370,6 +382,117 @@ test('never replaces or removes a provider or agent that it did not create', () 
     assert.equal(readFileSync(models, 'utf8'), original);
   } finally {
     rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('extra models join the provider with their own address, and scouts keep the first model', () => {
+  const { base, agentDir } = setupEnv();
+  try {
+    const config = enabledConfig(base, 'scouts');
+    const plain = JSON.parse(readFileSync(config, 'utf8'));
+    const args = ['--agent-dir', agentDir, '--config', config];
+    const good = { id: 'other/model', baseUrl: 'http://127.0.0.1:10/v1/', input: ['text', 'image'], contextWindow: 131072, maxTokens: 65536 };
+    for (const extraModels of [
+      {},
+      [null],
+      [{ ...good, id: 'example-model' }],
+      [good, good],
+      [{ ...good, baseUrl: 'file:///etc/hosts' }],
+      [{ ...good, baseUrl: null }],
+      [{ ...good, input: ['image'] }],
+      [{ ...good, input: ['text', 'video'] }],
+      [{ ...good, input: 'text' }],
+      [{ ...good, maxTokens: 262144 }],
+    ]) {
+      writeFileSync(config, JSON.stringify({ ...plain, extraModels }));
+      assert.equal(runScript(['--apply', ...args]).code, 1, JSON.stringify(extraModels));
+    }
+    writeFileSync(config, JSON.stringify({ ...plain, model: { ...plain.model, baseUrl: 'http://127.0.0.1:10/v1' } }));
+    assert.equal(runScript(['--apply', ...args]).code, 1);
+    assert.equal(existsSync(join(agentDir, 'models.json')), false);
+
+    writeFileSync(config, JSON.stringify({ ...plain, extraModels: [good] }));
+    assert.equal(runScript(['--apply', ...args]).code, 0);
+    assert.equal(runScript(['--check', ...args]).code, 0);
+    const [scout, extra] = JSON.parse(readFileSync(join(agentDir, 'models.json'), 'utf8')).providers.scouts.models;
+    assert.equal(scout.id, 'example-model');
+    assert.equal('baseUrl' in scout, false);
+    assert.deepEqual(scout.input, ['text']);
+    assert.equal(extra.baseUrl, 'http://127.0.0.1:10/v1');
+    assert.deepEqual(extra.input, ['text', 'image']);
+    assert.match(readFileSync(join(agentDir, 'agents', 'local-scout.md'), 'utf8'), /^model: scouts\/example-model$/m);
+
+    writeFileSync(config, JSON.stringify(plain));
+    assert.equal(runScript(['--check', ...args]).code, 1);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('verify asks each address for the models configured there', async () => {
+  const { base, agentDir } = setupEnv();
+  const serve = async (id) => {
+    const server = createServer((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ data: [{ id }] }));
+    });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    return server;
+  };
+  const servers = [await serve('example-model'), await serve('other/model')];
+  try {
+    const [first, second] = servers.map((server) => `http://127.0.0.1:${server.address().port}/v1`);
+    const config = enabledConfig(base, 'scouts');
+    const plain = { ...JSON.parse(readFileSync(config, 'utf8')), baseUrl: first };
+    const args = ['--agent-dir', agentDir, '--config', config];
+    writeFileSync(config, JSON.stringify({ ...plain, extraModels: [{ id: 'other/model', baseUrl: second }] }));
+    assert.equal((await runScriptAsync(['--apply', ...args])).code, 0);
+    const good = await runScriptAsync(['--verify', ...args]);
+    assert.equal(good.code, 0, good.stderr);
+    writeFileSync(config, JSON.stringify({ ...plain, extraModels: [{ id: 'other/model' }] }));
+    assert.equal((await runScriptAsync(['--apply', ...args])).code, 0);
+    const bad = await runScriptAsync(['--verify', ...args]);
+    assert.equal(bad.code, 1);
+    assert.match(bad.stderr, /other\/model/);
+  } finally {
+    for (const server of servers) server.close();
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('takes out the toolActivation that earlier versions wrote, and only that', () => {
+  for (const mode of ['--apply', '--remove']) {
+    const { base, agentDir } = setupEnv();
+    try {
+      const config = enabledConfig(base, 'scouts');
+      writeFileSync(config, JSON.stringify({ ...JSON.parse(readFileSync(config, 'utf8')), toolActivation: 'auto' }));
+      const args = ['--agent-dir', agentDir, '--config', config];
+      const subCfg = join(agentDir, 'extensions', 'subagent', 'config.json');
+      const state = join(agentDir, 'local-scout', 'state.json');
+      mkdirSync(join(agentDir, 'local-scout'), { mode: 0o700 });
+      writeFileSync(state, JSON.stringify({ provider: 'scouts', managedToolActivation: true, previousToolActivation: 'dynamic' }));
+      writeFileSync(subCfg, JSON.stringify({ toolActivation: 'auto', customFlag: true }));
+      assert.equal(runScript([mode, ...args]).code, 0);
+      assert.deepEqual(JSON.parse(readFileSync(subCfg, 'utf8')), { customFlag: true });
+      if (mode === '--remove') continue;
+      assert.deepEqual(JSON.parse(readFileSync(state, 'utf8')), { provider: 'scouts' });
+      assert.equal(runScript(['--check', ...args]).code, 0);
+
+      const own = JSON.stringify({ toolActivation: 'eager' });
+      writeFileSync(subCfg, own);
+      assert.equal(runScript(['--apply', ...args]).code, 0);
+      assert.equal(readFileSync(subCfg, 'utf8'), own);
+      const check = runScript(['--check', ...args]);
+      assert.equal(check.code, 1);
+      assert.match(check.stderr, /toolActivation/);
+
+      rmSync(subCfg);
+      assert.equal(runScript(['--apply', ...args]).code, 0);
+      assert.equal(existsSync(subCfg), false);
+      assert.equal(runScript(['--check', ...args]).code, 0);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
   }
 });
 
